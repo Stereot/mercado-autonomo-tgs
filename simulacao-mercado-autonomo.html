@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8"><title>Simulação - Sistema Mercado Autônomo</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f3f5f7;color:#1c2330}
+header{background:#115e4f;color:#fff;padding:12px 20px;font-size:20px;font-weight:bold}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px}
+section{background:#fff;border:1px solid #d5dbe1;border-radius:10px;padding:14px}
+h2{margin:0 0 8px;font-size:16px}
+button{padding:8px 12px;margin:3px;border:0;border-radius:7px;background:#14866f;color:#fff;font-weight:bold;cursor:pointer}
+button.alt{background:#e8edf0;color:#1c2330}button.warn{background:#f0a500;color:#1c2330}
+.tag{display:inline-block;padding:3px 9px;border-radius:12px;background:#e4f3ee;font-weight:bold;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e3e7eb;padding:5px;text-align:left}
+#log{grid-column:1/3;font-family:Consolas,monospace;font-size:13px;max-height:330px;overflow:auto;white-space:pre-wrap}
+.low{color:#b3261e;font-weight:bold}small{color:#566}
+</style></head><body>
+<header>Simulação · Sistema Mercado Autônomo (blocos e operações do relatório SysML)</header>
+<main>
+<section><h2>Morador (Controlador local, Terminal checkout)</h2>
+<p><span class="tag" id="stSessao">Sessão: Ociosa</span><span class="tag" id="stCatraca">Catraca: Travada</span></p>
+<p><b>Entrada:</b> <button onclick="ui.rosto(true)">Rosto reconhecido</button><button class="alt" onclick="ui.rosto(false)">Rosto não reconhecido</button><button class="alt" onclick="ui.qr()">Entrar com QR code</button></p>
+<p><b>Compra:</b> <span id="prods"></span></p>
+<table id="carrinho"></table>
+<p><b>Pagamento:</b> <button onclick="ui.pagar(true)">Pagar (gateway aprova)</button><button class="alt" onclick="ui.pagar(false)">Pagar (gateway recusa)</button></p>
+<p><b>Saída:</b> <button onclick="ui.sair(false)">Sair com os itens pagos</button><button class="warn" onclick="ui.sair(true)">Sair levando 1 item não registrado</button></p>
+</section>
+<section><h2>Painel web (Funcionário e Operador)</h2>
+<b>Ocorrências</b><table id="ocs"></table>
+<p><b>Estoque e tarefas de reposição</b></p><table id="est"></table>
+<p><b>Financeiro:</b> <span id="fin"></span></p>
+</section>
+<section id="log"><h2>Mensagens trocadas entre os blocos</h2></section>
+</main>
+<script>
+// Cada classe é um bloco do BDD nível 1; cada método é uma operação da Tabela 3.1.
+let n = 0;
+function msg(de, para, op) { n++; const l = document.getElementById('log'); l.append(`${String(n).padStart(3,'0')}  ${de} -> ${para}: ${op}\n`); l.scrollTop = l.scrollHeight; }
+
+class BancoDeDados {
+  constructor() { this.moradores = [{ id: 1, nome: 'Ana', biometria: true }]; this.compras = []; this.ocorrencias = []; this.tokens = [];
+    this.produtos = [{ cod: '789001', nome: 'Água mineral 500 ml', preco: 2.5, estoque: 6, minimo: 5 }, { cod: '789002', nome: 'Pão de forma integral', preco: 9.9, estoque: 3, minimo: 3 }, { cod: '789003', nome: 'Chocolate 90 g', preco: 7.49, estoque: 10, minimo: 4 }]; }
+  consultar(o) { msg('Servidor de aplicação', 'Banco de dados', `consultar(${o})`); }
+  salvar(o) { msg('Servidor de aplicação', 'Banco de dados', `salvar(${o})`); }
+}
+class GatewayDePagamento { constructor() { this.aprovar = true; }
+  autorizarPagamento(valor, forma) { msg('Servidor de aplicação', 'Gateway de pagamento', `autorizarPagamento(${valor.toFixed(2)}, ${forma})`); return this.aprovar; } }
+class ServicoDeMensageria { enviarMensagem(dest, txt) { msg('Servidor de aplicação', 'Serviço de mensageria', `enviarMensagem(${dest}, ${txt})`); } }
+
+class ServidorDeAplicacao {
+  constructor(bd, gw, ms) { this.bd = bd; this.gw = gw; this.ms = ms; this.limiarConfianca = 0.85; this.maxTentativas = 3; this.sessao = null; this.tarefas = []; this.vendas = 0; this.perdas = 0; }
+  autenticarFacial(score) { this.bd.consultar('moradores'); return score >= this.limiarConfianca; }
+  emitirTokenQR(id) { const t = 'QR' + Date.now() % 10000; this.bd.tokens.push(t); this.bd.salvar('token, validade 2 min'); return t; }
+  validarQRCode(t) { this.bd.consultar('token'); return this.bd.tokens.includes(t); }
+  abrirSessaoCompra(id) { this.sessao = { id: Date.now() % 100000, morador: id, itens: [], estado: 'EmCompra' }; this.bd.salvar('sessao'); return this.sessao.id; }
+  registrarItem(cod) { this.bd.consultar('produto'); const p = this.bd.produtos.find(x => x.cod == cod); this.sessao.itens.push(p); return p; }
+  fecharCompra(forma) { const s = this.sessao; s.estado = 'AguardandoPagamento'; const total = s.itens.reduce((a, p) => a + p.preco, 0);
+    if (!this.gw.autorizarPagamento(total, forma)) { s.estado = 'EmCompra'; return false; }
+    this.bd.salvar('compra'); this.baixarEstoque(s.itens); this.enviarRecibo(); this.vendas += total; s.estado = 'Paga'; return true; }
+  baixarEstoque(itens) { msg('Servidor de aplicação', 'Servidor de aplicação', 'baixarEstoque(itens)'); for (const p of itens) { p.estoque--; if (p.estoque < p.minimo) this.gerarTarefaReposicao(p); } }
+  gerarTarefaReposicao(p) { if (this.tarefas.includes(p)) return; this.tarefas.push(p); msg('Servidor de aplicação', 'Servidor de aplicação', `gerarTarefaReposicao(${p.nome})`); this.ms.enviarMensagem('funcionário', 'tarefa de reposição'); }
+  enviarRecibo() { this.ms.enviarMensagem('morador', 'recibo'); }
+  conferirSaida(detectados) { const s = this.sessao; s.estado = 'ConferindoSaida'; return detectados.length <= s.itens.length; }
+  registrarOcorrencia(item) { const o = { id: 300 + this.bd.ocorrencias.length + 1, item, estado: 'Aberta' }; this.bd.ocorrencias.push(o); this.bd.salvar('ocorrência'); this.sessao.estado = 'Bloqueada'; this.ms.enviarMensagem('funcionário', 'alerta de ocorrência'); return o; }
+  resolverOcorrencia(o, decisao) { o.estado = 'Resolvida (' + decisao + ')'; this.bd.salvar('ocorrência resolvida'); if (decisao == 'liberar') this.sessao.estado = 'Finalizada'; else { this.sessao.estado = 'EmCompra'; } }
+  atualizarEstoque(p, q) { p.estoque += q; this.tarefas = this.tarefas.filter(x => x != p); this.bd.salvar('estoque, tarefa concluída'); }
+  calcularIndicadores() { this.bd.consultar('vendas, perdas'); return { vendas: this.vendas, reinvestido: this.vendas * 0.10 }; }
+}
+class Catraca { constructor() { this.estado = 'Travada'; }
+  liberarCatraca() { this.estado = 'Liberada'; msg('Controlador local', 'Catraca', 'liberarCatraca()'); setTimeout(() => { if (this.estado == 'Liberada') { this.estado = 'Travada'; render(); } }, 3000); }
+  travarCatraca() { this.estado = 'BloqueadaPorDivergencia'; msg('Controlador local', 'Catraca', 'travarCatraca() / acenderAlerta()'); } }
+class ControladorLocal { constructor(srv) { this.srv = srv; this.catraca = new Catraca(); this.tentativas = 0; }
+  capturarRosto(score) { msg('Morador', 'Controlador local', 'aproxima-se da entrada'); msg('Controlador local', 'Servidor de aplicação', 'autenticarFacial(imagem)');
+    if (this.srv.autenticarFacial(score)) { this.tentativas = 0; this.srv.abrirSessaoCompra(1); this.catraca.liberarCatraca(); return 'ok'; }
+    this.tentativas++; return this.tentativas >= this.srv.maxTentativas ? 'qr' : 'tentar'; }
+  lerQRCode(t) { msg('Controlador local', 'Servidor de aplicação', 'validarQRCode(token)'); if (this.srv.validarQRCode(t)) { this.tentativas = 0; this.srv.abrirSessaoCompra(1); this.catraca.liberarCatraca(); return true; } return false; }
+  capturarItensSaida(detectados) { msg('Controlador local', 'Servidor de aplicação', 'conferirSaida(itens detectados)');
+    if (this.srv.conferirSaida(detectados)) { this.catraca.liberarCatraca(); this.srv.sessao.estado = 'Finalizada'; return true; }
+    this.catraca.travarCatraca(); this.srv.registrarOcorrencia(detectados[detectados.length - 1].nome); return false; } }
+
+const bd = new BancoDeDados(), gw = new GatewayDePagamento(), ms = new ServicoDeMensageria();
+const srv = new ServidorDeAplicacao(bd, gw, ms), ctl = new ControladorLocal(srv);
+const ativa = () => srv.sessao && srv.sessao.estado == 'EmCompra';
+const ui = {
+  rosto(ok) { if (srv.sessao && !['Finalizada'].includes(srv.sessao.estado)) return alert('Já existe uma sessão em andamento.');
+    const r = ctl.capturarRosto(ok ? 0.93 : 0.4); if (r == 'tentar') alert(`Não reconhecido. Tentativa ${ctl.tentativas} de 3.`); if (r == 'qr') alert('3 falhas: use o QR code do app.'); render(); },
+  qr() { msg('Morador', 'App do morador', 'gerarQRCode()'); msg('App do morador', 'Servidor de aplicação', 'emitirTokenQR(idMorador)'); const t = srv.emitirTokenQR(1); ctl.lerQRCode(t); render(); },
+  item(cod) { if (!ativa()) return alert('Entre no mercado primeiro.'); msg('Morador', 'Terminal checkout', 'lerCodigoBarras(' + cod + ')'); msg('Terminal checkout', 'Servidor de aplicação', 'registrarItem(idSessao, codigo)'); srv.registrarItem(cod); render(); },
+  pagar(aprova) { if (!ativa() || !srv.sessao.itens.length) return alert('Carrinho vazio ou sem sessão.'); gw.aprovar = aprova; msg('Morador', 'Terminal checkout', 'solicitarPagamento(PIX)'); msg('Terminal checkout', 'Servidor de aplicação', 'fecharCompra(idSessao, PIX)');
+    const ok = srv.fecharCompra('PIX'); msg('Terminal checkout', 'Terminal checkout', `exibirResultado(${ok ? 'aprovado' : 'recusado'})`); render(); },
+  sair(extra) { if (!srv.sessao || srv.sessao.estado != 'Paga') return alert('Pague a compra antes de sair.'); const det = [...srv.sessao.itens]; if (extra) det.push({ nome: 'Biscoito recheado' }); ctl.capturarItensSaida(det); render(); },
+  liberar(i) { const o = bd.ocorrencias[i]; msg('Funcionário', 'Painel web', 'liberarSaida(' + o.id + ')'); msg('Painel web', 'Servidor de aplicação', 'resolverOcorrencia(id, liberar)'); srv.resolverOcorrencia(o, 'liberar'); ctl.catraca.liberarCatraca(); render(); },
+  regularizar(i) { const o = bd.ocorrencias[i]; msg('Funcionário', 'Painel web', 'solicitarRegularizacao(' + o.id + ')'); msg('Painel web', 'Servidor de aplicação', 'resolverOcorrencia(id, regularizar)'); srv.resolverOcorrencia(o, 'regularizar'); ctl.catraca.estado = 'Travada'; render(); },
+  repor(cod) { const p = bd.produtos.find(x => x.cod == cod); msg('Funcionário', 'Painel web', 'registrarReposicao(idTarefa, 10)'); msg('Painel web', 'Servidor de aplicação', 'atualizarEstoque(produto, 10)'); srv.atualizarEstoque(p, 10); render(); }
+};
+function render() {
+  const $ = id => document.getElementById(id), s = srv.sessao;
+  $('stSessao').textContent = 'Sessão: ' + (s ? s.estado : 'Ociosa'); $('stCatraca').textContent = 'Catraca: ' + ctl.catraca.estado;
+  $('prods').innerHTML = bd.produtos.map(p => `<button class="alt" onclick="ui.item('${p.cod}')">+ ${p.nome}</button>`).join('');
+  $('carrinho').innerHTML = s && s.itens.length ? s.itens.map(p => `<tr><td>${p.nome}</td><td>R$ ${p.preco.toFixed(2)}</td></tr>`).join('') + `<tr><th>Total</th><th>R$ ${s.itens.reduce((a, p) => a + p.preco, 0).toFixed(2)}</th></tr>` : '<tr><td><small>carrinho vazio</small></td></tr>';
+  $('ocs').innerHTML = bd.ocorrencias.length ? bd.ocorrencias.map((o, i) => `<tr><td>#${o.id}</td><td>${o.item} não registrado</td><td>${o.estado}</td><td>${o.estado == 'Aberta' ? `<button onclick="ui.liberar(${i})">Liberar saída</button><button class="warn" onclick="ui.regularizar(${i})">Solicitar regularização</button>` : ''}</td></tr>`).join('') : '<tr><td><small>nenhuma ocorrência</small></td></tr>';
+  $('est').innerHTML = '<tr><th>Produto</th><th>Estoque</th><th>Mínimo</th><th></th></tr>' + bd.produtos.map(p => `<tr><td>${p.nome}</td><td class="${p.estoque < p.minimo ? 'low' : ''}">${p.estoque}</td><td>${p.minimo}</td><td>${srv.tarefas.includes(p) ? `<button onclick="ui.repor('${p.cod}')">Registrar reposição</button>` : ''}</td></tr>`).join('');
+  $('fin').textContent = `vendas R$ ${srv.vendas.toFixed(2)} · reinvestimento (10%) R$ ${(srv.vendas * 0.1).toFixed(2)}`;
+}
+render();
+if (location.search.includes('demo')) { ui.rosto(true); ui.item('789001'); ui.item('789001'); ui.item('789002'); ui.pagar(false); ui.pagar(true); ui.sair(true); }
+</script></body></html>
