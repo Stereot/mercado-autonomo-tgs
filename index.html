@@ -1,105 +1,474 @@
 <!doctype html>
-<html lang="pt-br"><head><meta charset="utf-8"><title>Simulação - Sistema Mercado Autônomo</title>
+<html lang="pt-br"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado do Condomínio · Simulação do sistema</title>
 <style>
-body{font-family:Arial,sans-serif;margin:0;background:#f3f5f7;color:#1c2330}
-header{background:#115e4f;color:#fff;padding:12px 20px;font-size:20px;font-weight:bold}
-main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px}
-section{background:#fff;border:1px solid #d5dbe1;border-radius:10px;padding:14px}
-h2{margin:0 0 8px;font-size:16px}
-button{padding:8px 12px;margin:3px;border:0;border-radius:7px;background:#14866f;color:#fff;font-weight:bold;cursor:pointer}
-button.alt{background:#e8edf0;color:#1c2330}button.warn{background:#f0a500;color:#1c2330}
-.tag{display:inline-block;padding:3px 9px;border-radius:12px;background:#e4f3ee;font-weight:bold;margin-right:6px}
-table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e3e7eb;padding:5px;text-align:left}
-#log{grid-column:1/3;font-family:Consolas,monospace;font-size:13px;max-height:330px;overflow:auto;white-space:pre-wrap}
-.low{color:#b3261e;font-weight:bold}small{color:#566}
+:root{--g:#115e4f;--g2:#14866f;--gl:#e4f3ee;--y:#f0a500;--r:#b3261e;--rl:#fdecea;--ink:#1c2330;--soft:#5b6673;--line:#d9e0e5;--bg:#eef2f1;--pink:#d63384}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.45 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px;font-weight:700;background:var(--g2);color:#fff;position:relative}
+button.sec{background:#e8edf0;color:var(--ink);border:1px solid #c9d2d8}
+button.warn{background:var(--y);color:var(--ink)}
+button.red{background:var(--r)}
+button.link{background:none;color:var(--ink);text-decoration:underline;padding:4px;font-weight:400}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.top{background:var(--g);color:#fff;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 18px}
+.top b{font-size:17px;margin-right:auto}
+.chip{background:rgba(255,255,255,.15);padding:4px 10px;border-radius:99px;font-size:13px;white-space:nowrap}
+.chip i{font-style:normal;font-weight:700}
+.top button{padding:6px 12px;background:#fff;color:var(--g)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 0}
+.tabs button{background:#fff;color:var(--ink);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;font-weight:600}
+.tabs button.on{background:var(--g2);color:#fff;border-color:var(--g2)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:0 18px 18px}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#fff;border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:16px;min-height:520px}
+.sim{border:1.5px dashed #9fb0ba;border-radius:10px;padding:8px 10px;margin-top:14px;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sim b{color:var(--ink);margin-right:4px}
+.sim button{padding:6px 10px;font-size:13px}
+/* device frames */
+.dev{background:#24292e;border-radius:16px;padding:10px;max-width:880px;margin:0 auto}
+.scr{background:#fff;border-radius:6px;overflow:hidden;min-height:400px;display:flex;flex-direction:column;position:relative}
+.bar{background:var(--g);color:#fff;display:flex;justify-content:space-between;gap:10px;padding:12px 16px;font-weight:700}
+.bar span{font-weight:400;font-size:13px;opacity:.9}
+.bar.redb{background:var(--r)}
+.body{padding:18px;flex:1}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;padding:28px 18px}
+.center h2{margin:0;font-size:24px}
+.big{font-size:46px;line-height:1}
+.phone{max-width:370px;border-radius:34px;padding:12px}
+.phone .scr{border-radius:24px;min-height:600px}
+.pnav{display:flex;border-top:1px solid var(--line)}
+.pnav button{flex:1;background:#fff;color:var(--soft);border-radius:0;font-weight:600;padding:12px 4px}
+.pnav button.on{color:var(--g2);box-shadow:inset 0 3px 0 var(--g2)}
+.totem{max-width:560px}
+.desk{max-width:none;padding:0;background:#fff;border:1px solid var(--line);border-radius:8px}
+.desk .scr{min-height:540px}
+.pl{display:grid;grid-template-columns:190px minmax(0,1fr);flex:1}
+@media(max-width:640px){.pl{grid-template-columns:minmax(0,1fr)}}
+.side{background:#eef4f2;padding:10px 0;display:flex;flex-direction:column}
+.side button{background:none;color:var(--ink);text-align:left;border-radius:0;font-weight:500;padding:9px 14px;border-left:4px solid transparent}
+.side button.on{background:#dcebe6;border-left-color:var(--g2);font-weight:700}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;border-bottom:1px solid #e6eaee;text-align:left;font-size:14px}
+th{font-size:12px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.sel td{background:#fff3e0}
+tr.click{cursor:pointer}tr.click:hover td{background:#f5f8f7}
+.st{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#eee}
+.st.Aberta{background:#fde0e0;color:#9b1c1c}.st.EmAnalise,.st.AguardandoRegularizacao,.st.Contestada,.st.Recebida{background:#fff1c2;color:#7a5600}.st.Resolvida{background:#dff3e8;color:#17623f}
+.scan{border:2px dashed #9fb0ba;border-radius:10px;padding:12px;text-align:center;color:var(--soft);position:relative;margin-bottom:10px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+.tot{background:#f1f5f4;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.tot b{display:block;font-size:24px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+@media(max-width:560px){.pay{grid-template-columns:minmax(0,1fr)}}
+.pay button{background:#fff;color:var(--ink);border:1.5px solid var(--line);padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pay button small{font-weight:400;color:var(--soft)}
+.pay button:hover{border-color:var(--g2)}
+.ico{font-size:30px;font-weight:700;color:var(--g2)}
+.banner{background:#fff1c2;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-weight:600}
+.banner.red{background:var(--rl);color:var(--r)}
+label.f{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+.inp,select.inp,textarea.inp{width:100%;padding:10px 12px;border:1px solid #c9d2d8;border-radius:8px;background:#fff;font-size:16px}
+.opt{display:flex;gap:8px;align-items:center;border:1px solid #c9d2d8;border-radius:8px;padding:9px 12px;margin-top:6px;cursor:pointer}
+.opt.on{border-color:var(--g2);background:#f3faf7}
+.cam{background:linear-gradient(160deg,#3a4148,#1f2429);color:#d7dde2;border-radius:10px;height:180px;position:relative;display:flex;align-items:center;justify-content:center;font-size:13px}
+.cam .box{position:absolute;right:16%;top:18%;width:22%;height:32%;border:2.5px solid var(--y);border-radius:3px}
+.cam small{position:absolute;left:10px;bottom:8px;color:#aab3bb}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.two div{background:#f1f5f4;border-radius:8px;padding:8px 10px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card small{color:var(--soft)}.card b{display:block;font-size:22px}
+.bd{position:absolute;top:-9px;right:-9px;background:var(--pink);color:#fff;font:700 11px/20px Arial;min-width:20px;height:20px;border-radius:99px;text-align:center;padding:0 5px;z-index:2;font-style:normal;pointer-events:none}
+.nobd .bd{display:none}
+.rel{position:relative;display:inline-block}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;z-index:5;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+/* log */
+.log{background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:calc(100vh - 140px);position:sticky;top:10px;margin-top:0}
+@media(max-width:1000px){.log{position:static;max-height:420px}}
+.log h3{margin:0;padding:12px 14px;font-size:15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.log h3 button{padding:4px 10px;font-size:12px}
+#lg{overflow:auto;padding:6px 10px 10px;font:12.5px/1.4 Consolas,monospace}
+#lg .m{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;padding:4px 0;border-bottom:1px dotted #e3e7eb}
+#lg .m.ret{color:var(--soft)}
+#lg .m.ret .op::before{content:"⇠ "}
+#lg .num{background:#22303c;color:#fff;border-radius:99px;text-align:center;height:20px;font-size:11px;line-height:20px}
+#lg .who{color:var(--soft);font-size:11.5px}
+#lg .op{font-weight:700;overflow-wrap:anywhere}
+#lg .sd{margin:10px 0 4px;color:var(--g2);font-weight:700;font-family:"Segoe UI",Arial}
+#lg .empty{color:var(--soft);font-family:"Segoe UI",Arial;padding:10px 4px}
+/* home */
+.home{max-width:1000px;margin:0 auto;padding:34px 18px}
+.home h1{font-size:clamp(28px,4vw,40px);margin:0 0 8px;line-height:1.1}
+.home p.lead{font-size:17px;color:var(--soft);max-width:680px;margin:0 0 22px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
+.cta button{font-size:17px;padding:15px 22px}
+.devs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.devs button{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:left;padding:16px;font-weight:400;display:flex;flex-direction:column;gap:4px}
+.devs button b{font-size:16px;color:var(--g)}
+.devs button small{color:var(--soft)}
+.foot{color:var(--soft);font-size:13px;margin-top:26px}
+.demo{background:#22303c;color:#fff;padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.demo .cap{flex:1;font-weight:600}
+.demo button{padding:6px 12px;background:#fff;color:#22303c}
+.prog{height:4px;background:#3d4c59}.prog i{display:block;height:100%;background:var(--y);transition:width .4s}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+.hidden{display:none!important}
 </style></head><body>
-<header>Simulação · Sistema Mercado Autônomo (blocos e operações do relatório SysML)</header>
-<main>
-<section><h2>Morador (Controlador local, Terminal checkout)</h2>
-<p><span class="tag" id="stSessao">Sessão: Ociosa</span><span class="tag" id="stCatraca">Catraca: Travada</span></p>
-<p><b>Entrada:</b> <button onclick="ui.rosto(true)">Rosto reconhecido</button><button class="alt" onclick="ui.rosto(false)">Rosto não reconhecido</button><button class="alt" onclick="ui.qr()">Entrar com QR code</button></p>
-<p><b>Compra:</b> <span id="prods"></span></p>
-<table id="carrinho"></table>
-<p><b>Pagamento:</b> <button onclick="ui.pagar(true)">Pagar (gateway aprova)</button><button class="alt" onclick="ui.pagar(false)">Pagar (gateway recusa)</button></p>
-<p><b>Saída:</b> <button onclick="ui.sair(false)">Sair com os itens pagos</button><button class="warn" onclick="ui.sair(true)">Sair levando 1 item não registrado</button></p>
-</section>
-<section><h2>Painel web (Funcionário e Operador)</h2>
-<b>Ocorrências</b><table id="ocs"></table>
-<p><b>Estoque e tarefas de reposição</b></p><table id="est"></table>
-<p><b>Financeiro:</b> <span id="fin"></span></p>
-</section>
-<section id="log"><h2>Mensagens trocadas entre os blocos</h2></section>
-</main>
+<div id="home" class="home">
+  <h1>Mercado do Condomínio</h1>
+  <p class="lead">Simulação do Sistema Mercado Autônomo modelado em SysML. As telas são as do protótipo (seção 4), e cada clique chama as mesmas operações dos blocos do BDD e dos diagramas de sequência. A lista à direita mostra as mensagens trocadas entre os blocos, em ordem.</p>
+  <div class="cta">
+    <button data-a="usar">Usar o sistema</button>
+    <button class="warn" data-a="demo">Ver demonstração automática</button>
+  </div>
+  <div class="devs">
+    <button data-a="ir" data-v="totem"><b>Totem de entrada e saída</b><small>Controlador local: câmeras e catraca</small></button>
+    <button data-a="ir" data-v="terminal"><b>Terminal checkout</b><small>Carrinho, pagamento e resultado</small></button>
+    <button data-a="ir" data-v="app"><b>App do morador</b><small>Cadastro, QR code, recibo e contestação</small></button>
+    <button data-a="ir" data-v="painel"><b>Painel web</b><small>Ocorrências, estoque e financeiro</small></button>
+  </div>
+  <p class="foot">Trabalho 2 · Teoria Geral de Sistemas · Bacharelado em Sistemas de Informação, IFES Serra. É uma simulação: não há câmera, catraca nem pagamento reais, e os dados ficam só na memória do navegador.</p>
+</div>
+<div id="app" class="hidden">
+  <div id="demobar" class="hidden"><div class="demo"><span class="cap" id="cap"></span><button data-a="parar">Parar demonstração</button></div><div class="prog"><i id="prog"></i></div></div>
+  <div class="top"><b>Mercado do Condomínio · Simulação</b>
+    <span class="chip">Morador: <i id="cMor"></i></span><span class="chip">Sessão: <i id="cSes"></i></span><span class="chip">Catraca: <i id="cCat"></i></span>
+    <label class="chip"><input type="checkbox" id="nums" checked> números da seção 4.2</label>
+    <button data-a="inicio">Início</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="main"><div class="stage" id="stage"></div>
+    <aside class="log"><h3>Mensagens entre os blocos <button class="sec" data-a="limpar">Limpar</button></h3><div id="lg"></div></aside></div>
+</div>
 <script>
-// Cada classe é um bloco do BDD nível 1; cada método é uma operação da Tabela 3.1.
-let n = 0;
-function msg(de, para, op) { n++; const l = document.getElementById('log'); l.append(`${String(n).padStart(3,'0')}  ${de} -> ${para}: ${op}\n`); l.scrollTop = l.scrollHeight; }
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const brl=v=>'R$ '+v.toFixed(2).replace('.',',');
+const hora=(d=new Date())=>d.toTimeString().slice(0,5);
+const B=n=>`<i class="bd">${n}</i>`;
 
-class BancoDeDados {
-  constructor() { this.moradores = [{ id: 1, nome: 'Ana', biometria: true }]; this.compras = []; this.ocorrencias = []; this.tokens = [];
-    this.produtos = [{ cod: '789001', nome: 'Água mineral 500 ml', preco: 2.5, estoque: 6, minimo: 5 }, { cod: '789002', nome: 'Pão de forma integral', preco: 9.9, estoque: 3, minimo: 3 }, { cod: '789003', nome: 'Chocolate 90 g', preco: 7.49, estoque: 10, minimo: 4 }]; }
-  consultar(o) { msg('Servidor de aplicação', 'Banco de dados', `consultar(${o})`); }
-  salvar(o) { msg('Servidor de aplicação', 'Banco de dados', `salvar(${o})`); }
+// ---------- Rastreabilidade: cada mensagem entre blocos ----------
+let N=0,SD='',lastSD='';
+function msg(de,para,op,ret){N++;const lg=$('lg');if(N===1)lg.innerHTML='';
+  if(SD&&SD!==lastSD){lastSD=SD;lg.insertAdjacentHTML('beforeend',`<div class="sd">${esc(SD)}</div>`)}
+  lg.insertAdjacentHTML('beforeend',`<div class="m${ret?' ret':''}"><span class="num">${N}</span><span><span class="who">${esc(de)} → ${esc(para)}</span><br><span class="op">${esc(op)}</span></span></div>`);
+  lg.scrollTop=lg.scrollHeight;}
+const SRV='Servidor de aplicação',BD='Banco de dados',CTL='Controlador local',TER='Terminal checkout',APP='App do morador',PNL='Painel web';
+
+// ---------- Blocos do BDD nível 1 (operações da Tabela 3.1) ----------
+class BancoDeDados{constructor(){
+  this.moradores=[{id:1,nome:'Ana Souza',apto:'Bloco B · 302',whats:'(27) 9 ••••-1234',biometria:true}];
+  this.produtos=[
+    {cod:'789100',nome:'Água mineral 500 ml',preco:2.5,estoque:13,minimo:12,repor:24},
+    {cod:'789101',nome:'Pão de forma integral',preco:9.9,estoque:6,minimo:5,repor:8},
+    {cod:'789102',nome:'Sabonete líquido 250 ml',preco:12.5,estoque:8,minimo:3,repor:6},
+    {cod:'789103',nome:'Chocolate 90 g',preco:7.49,estoque:10,minimo:4,repor:10},
+    {cod:'789104',nome:'Biscoito recheado',preco:4.99,estoque:9,minimo:4,repor:12},
+    {cod:'789105',nome:'Leite integral 1 L',preco:5.49,estoque:11,minimo:10,repor:12}];
+  this.compras=[];this.ocorrencias=[];this.tokens=[];this.contestacoes=[];this.chamados=[];this.balancos=[];}
+  consultar(o){msg(SRV,BD,`consultar(${o})`)}
+  salvar(o){msg(SRV,BD,`salvar(${o})`)}}
+class GatewayDePagamento{constructor(){this.aprovar=true}
+  autorizarPagamento(valor,forma){msg(SRV,'Gateway de pagamento',`autorizarPagamento(${valor.toFixed(2)}, ${forma})`);
+    msg('Gateway de pagamento',SRV,this.aprovar?'aprovado(idTransacao)':'recusado(motivo)',1);return this.aprovar}}
+class ServicoDeMensageria{enviarMensagem(dest,conteudo){msg(SRV,'Serviço de mensageria',`enviarMensagem(${dest}, ${conteudo})`)}}
+
+class ServidorDeAplicacao{
+  constructor(bd,gw,ms){Object.assign(this,{bd,gw,ms});this.limiarConfianca=0.85;this.maxTentativas=3;this.tempoSessaoVazia='15 min';
+    this.sessao={estado:'Ociosa'};this.tarefas=[];this.vendas=0;this.perdas=0;this.avisos=0;}
+  avisarPainel(t){this.avisos++;msg(SRV,PNL,t+' (WebSocket)',1)}
+  cadastrarMorador(d,foto){const m={id:this.bd.moradores.length+1,...d,biometria:!!foto};
+    if(foto)msg(SRV,SRV,'gerar template facial e criptografar');
+    this.bd.salvar(foto?'morador, template criptografado, consentimento':'morador, sem biometria');this.bd.moradores.push(m);this.avisarPainel('novo morador cadastrado');return m}
+  autenticarFacial(img){this.bd.consultar('moradores');msg(BD,SRV,'templates faciais',1);
+    const m=this.bd.moradores.find(x=>x.id===img.id);return m&&m.biometria&&img.score>=this.limiarConfianca?m:null}
+  emitirTokenQR(idMorador){const t={valor:'QR'+Math.floor(Math.random()*9e5+1e5),morador:idMorador,expira:Date.now()+120000};
+    this.bd.tokens.push(t);this.bd.salvar('token, validade 2 min');msg(SRV,APP,'token',1);return t}
+  validarQRCode(valor){this.bd.consultar('token');const t=this.bd.tokens.find(x=>x.valor===valor&&x.expira>Date.now());
+    msg(BD,SRV,t?'token válido':'token inválido ou expirado',1);return t?this.bd.moradores.find(m=>m.id===t.morador):null}
+  abrirSessaoCompra(m){msg(SRV,SRV,`abrirSessaoCompra(${m.id})`);
+    this.sessao={id:Math.floor(Math.random()*9e4+1e4),morador:m,itens:[],pagos:[],estado:'EmCompra',entrada:hora(),ocorrencia:null};
+    this.bd.salvar('sessão');msg(SRV,CTL,`autorizado(${this.sessao.id})`,1);return this.sessao}
+  obterSessaoAtiva(idTerminal){const s=this.sessao;msg(SRV,TER,s.id?`${s.id}, ${s.morador.nome}`:'nenhuma sessão',1);return s.id?s:null}
+  registrarItem(idSessao,cod){this.bd.consultar('produto');const p=this.bd.produtos.find(x=>x.cod===cod);msg(BD,SRV,'descrição, preço',1);
+    this.sessao.itens.push(p);msg(SRV,TER,'item, subtotal',1);return p}
+  fecharCompra(idSessao,forma){const s=this.sessao;s.estado='AguardandoPagamento';const total=s.itens.reduce((a,p)=>a+p.preco,0);
+    if(!this.gw.autorizarPagamento(total,forma)){msg(SRV,TER,'recusado',1);s.estado='EmCompra';return {ok:false}}
+    const c={id:20481+this.bd.compras.length,data:new Date(),forma,itens:[...s.itens],total,morador:s.morador,saida:null};
+    this.bd.compras.push(c);this.bd.salvar('compra');this.baixarEstoque(s.itens);this.enviarRecibo(c);
+    s.pagos.push(...s.itens);s.itens=[];s.compra=c;this.vendas+=total;s.estado='Paga';msg(SRV,TER,'aprovado',1);
+    const o=s.ocorrencia;if(o&&o.estado==='AguardandoRegularizacao'){o.estado='Resolvida';o.decisao='regularizada';this.bd.salvar('ocorrência resolvida (pagamentoAprovado)')}
+    return {ok:true,compra:c}}
+  baixarEstoque(itens){msg(SRV,SRV,'baixarEstoque(itens)');for(const p of itens){p.estoque--;if(p.estoque<p.minimo)this.gerarTarefaReposicao(p)}}
+  gerarTarefaReposicao(p){if(this.tarefas.some(t=>t.p===p))return;this.tarefas.push({p,criada:hora()});
+    msg(SRV,SRV,`gerarTarefaReposicao(${p.nome})`);this.ms.enviarMensagem('funcionário','tarefa')}
+  enviarRecibo(c){msg(SRV,SRV,`enviarRecibo(${c.id})`);this.ms.enviarMensagem('morador','recibo')}
+  conferirSaida(idSessao,detectados){const s=this.sessao;s.estado='ConferindoSaida';this.bd.consultar('itens registrados');msg(BD,SRV,'itens pagos',1);
+    const pagos=s.pagos.map(p=>p.cod);const extra=[];for(const p of detectados){const i=pagos.indexOf(p.cod);if(i>=0)pagos.splice(i,1);else extra.push(p)}
+    return extra}
+  registrarOcorrencia(idSessao,extra){const s=this.sessao;msg(SRV,SRV,`registrarOcorrencia(${idSessao}, evidência)`);
+    const o={id:312+this.bd.ocorrencias.length,hora:hora(),morador:s.morador,tipo:'Item não registrado',registrado:[...s.pagos],extra,estado:'Aberta',conf:0.91};
+    this.bd.ocorrencias.push(o);this.bd.salvar('ocorrência, frame de vídeo');s.estado='Bloqueada';s.ocorrencia=o;return o}
+  abrirChamado(idSessao,origem){const c={id:this.bd.chamados.length+1,hora:hora(),origem,morador:this.sessao.morador?this.sessao.morador.apto:'—'};
+    this.bd.chamados.push(c);this.bd.salvar('chamado');this.avisarPainel('novo chamado de suporte');return c}
+  consultarOcorrencia(id){this.bd.consultar(id?`ocorrência ${id}`:'ocorrências');msg(SRV,PNL,id?'itens, frame de vídeo':'lista de ocorrências',1);return this.bd.ocorrencias.find(o=>o.id===id)}
+  resolverOcorrencia(id,decisao){const o=this.bd.ocorrencias.find(x=>x.id===id),s=this.sessao;this.bd.salvar('decisão');
+    if(decisao==='liberar'){o.estado='Resolvida';o.decisao='saída liberada';o.liberada=true;msg(SRV,CTL,'liberarCatraca()');
+      ctl.catraca.liberarCatraca(true);if(s.compra)s.compra.saida=hora();s.estado='Finalizada'}
+    else{o.estado='AguardandoRegularizacao';s.estado='EmCompra';msg(SRV,TER,'"Registre o item pendente"',1)}}
+  consultarCompra(id){this.bd.consultar('compra');msg(BD,SRV,'itens, valores, forma',1);msg(SRV,APP,'recibo',1);return this.bd.compras.find(c=>c.id===id)}
+  registrarContestacao(idCompra,item,motivo){const p={protocolo:'C-'+(1050+this.bd.contestacoes.length),compra:idCompra,item,motivo,hora:hora(),estado:'Recebida'};
+    this.bd.contestacoes.push(p);this.bd.salvar('contestação');this.avisarPainel('nova contestação');msg(SRV,APP,`protocolo ${p.protocolo}`,1);return p}
+  obterEstoque(){this.bd.consultar('estoque, tarefas abertas');msg(BD,SRV,'produtos abaixo do mínimo',1);msg(SRV,PNL,'tarefas e sugestão de pedido',1)}
+  atualizarEstoque(cod,q){const p=this.bd.produtos.find(x=>x.cod===cod);p.estoque+=q;this.tarefas=this.tarefas.filter(t=>t.p!==p);
+    this.bd.salvar('estoque, tarefa concluída');msg(SRV,PNL,'estoque atualizado',1)}
+  calcularIndicadores(periodo){this.bd.consultar('vendas, perdas, reinvestimentos');msg(BD,SRV,'dados do período',1);
+    const r={vendas:this.vendas,margem:this.vendas*0.19,reinvestido:this.vendas*0.10,perdas:this.perdas};msg(SRV,PNL,'vendas, margem, valor reinvestido, perdas',1);return r}
+  publicarBalanco(periodo){this.bd.balancos.push({periodo,hora:hora()});this.bd.salvar('balanço');this.ms.enviarMensagem('moradores','balanço');msg(SRV,PNL,'balanço enviado',1)}
 }
-class GatewayDePagamento { constructor() { this.aprovar = true; }
-  autorizarPagamento(valor, forma) { msg('Servidor de aplicação', 'Gateway de pagamento', `autorizarPagamento(${valor.toFixed(2)}, ${forma})`); return this.aprovar; } }
-class ServicoDeMensageria { enviarMensagem(dest, txt) { msg('Servidor de aplicação', 'Serviço de mensageria', `enviarMensagem(${dest}, ${txt})`); } }
+class Catraca{constructor(){this.estado='Travada';this.t=null}
+  liberarCatraca(ocorrenciaResolvida){if(this.estado==='BloqueadaPorDivergencia'&&!ocorrenciaResolvida)return false;
+    this.estado='Liberada';msg(CTL,'Catraca','liberarCatraca()');clearTimeout(this.t);
+    this.t=setTimeout(()=>{if(this.estado==='Liberada'){this.estado='Travada';render()}},10000);return true}
+  travarCatraca(){clearTimeout(this.t);this.estado='BloqueadaPorDivergencia';msg(CTL,'Catraca','travarCatraca() / acenderAlerta()')}}
+class ControladorLocal{constructor(srv){this.srv=srv;this.catraca=new Catraca();this.tentativas=0;this.modoContingencia=false;this.registrosPendentes=[]}
+  capturarRosto(img){msg('Morador',CTL,'aproxima-se da entrada');msg(CTL,CTL,'capturarRosto()');
+    if(this.modoContingencia){const m=this.srv.bd.moradores.find(x=>x.id===img.id&&x.biometria&&img.score>=0.85);
+      msg(CTL,CTL,m?'autenticação local (sessão guardada no equipamento)':'não reconhecido localmente');
+      if(m){this.registrosPendentes.push({m,hora:hora()});this.catraca.estado='Contingencia';return 'local'}return 'tentar'}
+    this.srv.sessao.estado='Identificando';msg(CTL,SRV,'autenticarFacial(imagem)');const m=this.srv.autenticarFacial(img);
+    if(m){this.tentativas=0;this.srv.abrirSessaoCompra(m);this.catraca.liberarCatraca();return 'ok'}
+    this.tentativas++;msg(SRV,CTL,'negado',1);
+    if(this.tentativas>=this.srv.maxTentativas){this.srv.sessao.estado='AguardandoQRCode';msg(CTL,'Morador','"Use o QR code do app"',1);return 'qr'}return 'tentar'}
+  lerQRCode(valor){msg('Morador',CTL,'apresenta QR code');msg(CTL,CTL,'lerQRCode()');msg(CTL,SRV,`validarQRCode(${valor||'—'})`);
+    const m=this.srv.validarQRCode(valor);if(!m){msg(SRV,CTL,'negado',1);return false}
+    this.tentativas=0;this.srv.abrirSessaoCompra(m);this.catraca.liberarCatraca();return true}
+  capturarItensSaida(detectados){msg('Morador',CTL,'aproxima-se da saída');msg(CTL,CTL,'capturarItensSaida()');msg(CTL,SRV,'conferirSaida(idSessao, itensDetectados)');
+    const s=this.srv.sessao,extra=this.srv.conferirSaida(s.id,detectados);
+    if(!extra.length){msg(SRV,CTL,'saída autorizada',1);this.catraca.liberarCatraca(true);s.estado='Finalizada';if(s.compra)s.compra.saida=hora();return true}
+    const o=this.srv.registrarOcorrencia(s.id,extra);msg(SRV,CTL,'bloquear',1);this.catraca.travarCatraca();this.srv.avisarPainel('nova ocorrência');return false}
+  ativarContingencia(){this.modoContingencia=true;this.catraca.estado='Contingencia';msg(CTL,CTL,'falhaRede / ativarContingencia()')}
+  sincronizarRegistros(){this.modoContingencia=false;this.catraca.estado='Travada';msg(CTL,CTL,'conexaoRestabelecida / sincronizarRegistros()');
+    msg(CTL,SRV,`sincronizarRegistros(${this.registrosPendentes.length} passagens)`);this.srv.bd.salvar('registros da contingência');this.registrosPendentes=[]}}
 
-class ServidorDeAplicacao {
-  constructor(bd, gw, ms) { this.bd = bd; this.gw = gw; this.ms = ms; this.limiarConfianca = 0.85; this.maxTentativas = 3; this.sessao = null; this.tarefas = []; this.vendas = 0; this.perdas = 0; }
-  autenticarFacial(score) { this.bd.consultar('moradores'); return score >= this.limiarConfianca; }
-  emitirTokenQR(id) { const t = 'QR' + Date.now() % 10000; this.bd.tokens.push(t); this.bd.salvar('token, validade 2 min'); return t; }
-  validarQRCode(t) { this.bd.consultar('token'); return this.bd.tokens.includes(t); }
-  abrirSessaoCompra(id) { this.sessao = { id: Date.now() % 100000, morador: id, itens: [], estado: 'EmCompra' }; this.bd.salvar('sessao'); return this.sessao.id; }
-  registrarItem(cod) { this.bd.consultar('produto'); const p = this.bd.produtos.find(x => x.cod == cod); this.sessao.itens.push(p); return p; }
-  fecharCompra(forma) { const s = this.sessao; s.estado = 'AguardandoPagamento'; const total = s.itens.reduce((a, p) => a + p.preco, 0);
-    if (!this.gw.autorizarPagamento(total, forma)) { s.estado = 'EmCompra'; return false; }
-    this.bd.salvar('compra'); this.baixarEstoque(s.itens); this.enviarRecibo(); this.vendas += total; s.estado = 'Paga'; return true; }
-  baixarEstoque(itens) { msg('Servidor de aplicação', 'Servidor de aplicação', 'baixarEstoque(itens)'); for (const p of itens) { p.estoque--; if (p.estoque < p.minimo) this.gerarTarefaReposicao(p); } }
-  gerarTarefaReposicao(p) { if (this.tarefas.includes(p)) return; this.tarefas.push(p); msg('Servidor de aplicação', 'Servidor de aplicação', `gerarTarefaReposicao(${p.nome})`); this.ms.enviarMensagem('funcionário', 'tarefa de reposição'); }
-  enviarRecibo() { this.ms.enviarMensagem('morador', 'recibo'); }
-  conferirSaida(detectados) { const s = this.sessao; s.estado = 'ConferindoSaida'; return detectados.length <= s.itens.length; }
-  registrarOcorrencia(item) { const o = { id: 300 + this.bd.ocorrencias.length + 1, item, estado: 'Aberta' }; this.bd.ocorrencias.push(o); this.bd.salvar('ocorrência'); this.sessao.estado = 'Bloqueada'; this.ms.enviarMensagem('funcionário', 'alerta de ocorrência'); return o; }
-  resolverOcorrencia(o, decisao) { o.estado = 'Resolvida (' + decisao + ')'; this.bd.salvar('ocorrência resolvida'); if (decisao == 'liberar') this.sessao.estado = 'Finalizada'; else { this.sessao.estado = 'EmCompra'; } }
-  atualizarEstoque(p, q) { p.estoque += q; this.tarefas = this.tarefas.filter(x => x != p); this.bd.salvar('estoque, tarefa concluída'); }
-  calcularIndicadores() { this.bd.consultar('vendas, perdas'); return { vendas: this.vendas, reinvestido: this.vendas * 0.10 }; }
-}
-class Catraca { constructor() { this.estado = 'Travada'; }
-  liberarCatraca() { this.estado = 'Liberada'; msg('Controlador local', 'Catraca', 'liberarCatraca()'); setTimeout(() => { if (this.estado == 'Liberada') { this.estado = 'Travada'; render(); } }, 3000); }
-  travarCatraca() { this.estado = 'BloqueadaPorDivergencia'; msg('Controlador local', 'Catraca', 'travarCatraca() / acenderAlerta()'); } }
-class ControladorLocal { constructor(srv) { this.srv = srv; this.catraca = new Catraca(); this.tentativas = 0; }
-  capturarRosto(score) { msg('Morador', 'Controlador local', 'aproxima-se da entrada'); msg('Controlador local', 'Servidor de aplicação', 'autenticarFacial(imagem)');
-    if (this.srv.autenticarFacial(score)) { this.tentativas = 0; this.srv.abrirSessaoCompra(1); this.catraca.liberarCatraca(); return 'ok'; }
-    this.tentativas++; return this.tentativas >= this.srv.maxTentativas ? 'qr' : 'tentar'; }
-  lerQRCode(t) { msg('Controlador local', 'Servidor de aplicação', 'validarQRCode(token)'); if (this.srv.validarQRCode(t)) { this.tentativas = 0; this.srv.abrirSessaoCompra(1); this.catraca.liberarCatraca(); return true; } return false; }
-  capturarItensSaida(detectados) { msg('Controlador local', 'Servidor de aplicação', 'conferirSaida(itens detectados)');
-    if (this.srv.conferirSaida(detectados)) { this.catraca.liberarCatraca(); this.srv.sessao.estado = 'Finalizada'; return true; }
-    this.catraca.travarCatraca(); this.srv.registrarOcorrencia(detectados[detectados.length - 1].nome); return false; } }
+// ---------- Clientes (front-end): Terminal, App e Painel ----------
+const Terminal={
+  iniciarCompra(){SD='sd Checkout e pagamento';msg('Morador',TER,'iniciarCompra()');msg(TER,SRV,'obterSessaoAtiva(1)');return srv.obterSessaoAtiva(1)},
+  lerCodigoBarras(cod){SD='sd Checkout e pagamento';msg('Morador',TER,`lerCodigoBarras(${cod})`);msg(TER,SRV,`registrarItem(${srv.sessao.id}, ${cod})`);
+    srv.registrarItem(srv.sessao.id,cod);this.exibirCarrinho()},
+  exibirCarrinho(){msg(TER,TER,'exibirCarrinho()')},
+  solicitarPagamento(forma){SD='sd Checkout e pagamento';msg('Morador',TER,`solicitarPagamento(${forma})`);msg(TER,SRV,`fecharCompra(${srv.sessao.id}, ${forma})`);
+    const r=srv.fecharCompra(srv.sessao.id,forma);this.exibirResultado(r.ok);return r},
+  exibirResultado(ok){msg(TER,TER,`exibirResultado(${ok?'aprovado':'recusado'})`)},
+  chamarSuporte(origem){SD='stm Sessão de compra (suporte)';msg('Morador',origem||TER,'chamarSuporte()');msg(origem||TER,SRV,`abrirChamado(${srv.sessao.id||'—'})`);return srv.abrirChamado(srv.sessao.id,origem||TER)}};
+const App={
+  capturarFoto(){SD='sd Cadastro do morador';msg('Morador',APP,'capturarFoto()');msg(APP,'Morador','mostra a foto e o termo de consentimento',1)},
+  enviarCadastro(d,foto){SD='sd Cadastro do morador';msg('Morador',APP,`enviarCadastro(dados${foto?', foto':''}, consentimento)`);
+    msg(APP,SRV,`cadastrarMorador(dados${foto?', foto':''}, consentimento)`);const m=srv.cadastrarMorador(d,foto);msg(SRV,APP,'cadastro concluído',1);msg(APP,'Morador','"Cadastro salvo"',1);return m},
+  gerarQRCode(){SD='sd Entrada no mercado (QR code)';msg('Morador',APP,'gerarQRCode()');msg(APP,SRV,`emitirTokenQR(${atual.id})`);const t=srv.emitirTokenQR(atual.id);msg(APP,'Morador','exibe QR code',1);return t},
+  consultarRecibo(id){SD='sd Recibo e contestação';msg('Morador',APP,`consultarRecibo(${id})`);msg(APP,SRV,`consultarCompra(${id})`);return srv.consultarCompra(id)},
+  contestarCompra(id,item,motivo){SD='sd Recibo e contestação';msg('Morador',APP,`contestarCompra(${id}, ${motivo})`);msg(APP,SRV,`registrarContestacao(${id}, ${motivo})`);return srv.registrarContestacao(id,item,motivo)}};
+const Painel={
+  listarOcorrencias(){SD='stm Ocorrência';msg('Funcionário',PNL,'listarOcorrencias()');msg(PNL,SRV,'consultarOcorrencia()');srv.consultarOcorrencia()},
+  abrirOcorrencia(id){SD='sd Saída com conferência';msg('Funcionário',PNL,`abrirOcorrencia(${id})`);msg(PNL,SRV,`consultarOcorrencia(${id})`);const o=srv.consultarOcorrencia(id);if(o.estado==='Aberta')o.estado='EmAnalise';return o},
+  liberarSaida(id){SD='sd Saída com conferência';msg('Funcionário',PNL,`liberarSaida(${id})`);msg(PNL,SRV,`resolverOcorrencia(${id}, liberar)`);srv.resolverOcorrencia(id,'liberar')},
+  solicitarRegularizacao(id){SD='sd Saída com conferência';msg('Funcionário',PNL,`solicitarRegularizacao(${id})`);msg(PNL,SRV,`resolverOcorrencia(${id}, regularizar)`);srv.resolverOcorrencia(id,'regularizar')},
+  consultarEstoque(){SD='sd Reposição de estoque';msg('Funcionário',PNL,'consultarEstoque()');msg(PNL,SRV,'obterEstoque()');srv.obterEstoque()},
+  registrarReposicao(cod,q){SD='sd Reposição de estoque';msg('Funcionário',PNL,`registrarReposicao(idTarefa, ${q})`);msg(PNL,SRV,`atualizarEstoque(${cod}, ${q})`);srv.atualizarEstoque(cod,q)},
+  consultarFinanceiro(periodo){SD='sd Financeiro e prestação de contas';msg('Operador',PNL,`consultarFinanceiro(${periodo})`);msg(PNL,SRV,`calcularIndicadores(${periodo})`);return srv.calcularIndicadores(periodo)},
+  gerarBalanco(periodo){SD='sd Financeiro e prestação de contas';msg('Operador',PNL,`gerarBalanco(${periodo})`);msg(PNL,SRV,`publicarBalanco(${periodo})`);srv.publicarBalanco(periodo)}};
 
-const bd = new BancoDeDados(), gw = new GatewayDePagamento(), ms = new ServicoDeMensageria();
-const srv = new ServidorDeAplicacao(bd, gw, ms), ctl = new ControladorLocal(srv);
-const ativa = () => srv.sessao && srv.sessao.estado == 'EmCompra';
-const ui = {
-  rosto(ok) { if (srv.sessao && !['Finalizada'].includes(srv.sessao.estado)) return alert('Já existe uma sessão em andamento.');
-    const r = ctl.capturarRosto(ok ? 0.93 : 0.4); if (r == 'tentar') alert(`Não reconhecido. Tentativa ${ctl.tentativas} de 3.`); if (r == 'qr') alert('3 falhas: use o QR code do app.'); render(); },
-  qr() { msg('Morador', 'App do morador', 'gerarQRCode()'); msg('App do morador', 'Servidor de aplicação', 'emitirTokenQR(idMorador)'); const t = srv.emitirTokenQR(1); ctl.lerQRCode(t); render(); },
-  item(cod) { if (!ativa()) return alert('Entre no mercado primeiro.'); msg('Morador', 'Terminal checkout', 'lerCodigoBarras(' + cod + ')'); msg('Terminal checkout', 'Servidor de aplicação', 'registrarItem(idSessao, codigo)'); srv.registrarItem(cod); render(); },
-  pagar(aprova) { if (!ativa() || !srv.sessao.itens.length) return alert('Carrinho vazio ou sem sessão.'); gw.aprovar = aprova; msg('Morador', 'Terminal checkout', 'solicitarPagamento(PIX)'); msg('Terminal checkout', 'Servidor de aplicação', 'fecharCompra(idSessao, PIX)');
-    const ok = srv.fecharCompra('PIX'); msg('Terminal checkout', 'Terminal checkout', `exibirResultado(${ok ? 'aprovado' : 'recusado'})`); render(); },
-  sair(extra) { if (!srv.sessao || srv.sessao.estado != 'Paga') return alert('Pague a compra antes de sair.'); const det = [...srv.sessao.itens]; if (extra) det.push({ nome: 'Biscoito recheado' }); ctl.capturarItensSaida(det); render(); },
-  liberar(i) { const o = bd.ocorrencias[i]; msg('Funcionário', 'Painel web', 'liberarSaida(' + o.id + ')'); msg('Painel web', 'Servidor de aplicação', 'resolverOcorrencia(id, liberar)'); srv.resolverOcorrencia(o, 'liberar'); ctl.catraca.liberarCatraca(); render(); },
-  regularizar(i) { const o = bd.ocorrencias[i]; msg('Funcionário', 'Painel web', 'solicitarRegularizacao(' + o.id + ')'); msg('Painel web', 'Servidor de aplicação', 'resolverOcorrencia(id, regularizar)'); srv.resolverOcorrencia(o, 'regularizar'); ctl.catraca.estado = 'Travada'; render(); },
-  repor(cod) { const p = bd.produtos.find(x => x.cod == cod); msg('Funcionário', 'Painel web', 'registrarReposicao(idTarefa, 10)'); msg('Painel web', 'Servidor de aplicação', 'atualizarEstoque(produto, 10)'); srv.atualizarEstoque(p, 10); render(); }
+let bd,gw,ms,srv,ctl,atual,V,fin,toastT;
+function reset(){bd=new BancoDeDados();gw=new GatewayDePagamento();ms=new ServicoDeMensageria();srv=new ServidorDeAplicacao(bd,gw,ms);ctl=new ControladorLocal(srv);
+  atual=bd.moradores[0];N=0;SD='';lastSD='';fin=null;
+  V={dev:'totem',lado:'entrada',totem:'idle',term:'t1',app:'acesso',pnl:'ocorr',oc:null,token:null,foto:false,forma:'facial',cad:false,cont:null,proto:null};
+  $('lg').innerHTML='<div class="empty">As mensagens aparecem aqui conforme você usa as telas. A ordem segue os diagramas de sequência da seção 3.2.</div>';}
+
+// ---------- Telas ----------
+const agrupar=it=>{const m=new Map();it.forEach(p=>m.set(p,(m.get(p)||0)+1));return [...m]};
+const sim=(t,html)=>`<div class="sim"><b>Simulação:</b>${t?esc(t)+' ':''}${html}</div>`;
+const S=()=>srv.sessao,primeiro=()=>(S().morador||atual).nome.split(' ')[0];
+
+function telaTotem(){const s=S(),cat=ctl.catraca.estado;let h,bar=V.lado==='entrada'?['Entrada','Câmera de acesso']:['Saída','Conferência'],red=false;
+  const lados=`<div class="sim"><b>Lado do totem:</b><button class="${V.lado==='entrada'?'':'sec'}" data-a="lado" data-v="entrada">Entrada</button><button class="${V.lado==='saida'?'':'sec'}" data-a="lado" data-v="saida">Saída</button>
+    ${ctl.modoContingencia?'<button class="warn" data-a="rede">Restabelecer conexão</button>':'<button class="sec" data-a="rede">Simular queda de rede</button>'}</div>`;
+  if(V.lado==='entrada'){
+    if(V.totem==='falha'){const t=ctl.tentativas,fim=t>=srv.maxTentativas;
+      h=`<div class="center"><div class="big">?</div><h2>Não conseguimos reconhecer você</h2><p>${fim?'Foram 3 tentativas. Abra o app do condomínio, gere o QR code de acesso e aproxime do leitor.':'Abra o app do condomínio e aproxime o QR code de acesso do leitor abaixo.'}</p>
+      <div><span class="rel"><button class="sec" data-a="rosto" data-v="0.93" ${fim?'disabled':''}>Tentar de novo (${t}/3)</button>${B(17)}</span> <span class="rel"><button class="warn" data-a="suporte" data-v="${CTL}">Chamar suporte</button>${B(5)}</span></div>${B(8)}</div>`}
+    else if(V.totem==='ok'||(s.estado!=='Ociosa'&&s.id&&V.totem!=='idle')){h=`<div class="center"><div class="big" style="color:var(--g2)">✓</div><h2>${V.totem==='local'?'Entrada liberada (modo contingência)':'Bem-vindo(a), '+esc(primeiro())+'!'}</h2><p>${V.totem==='local'?'Sem rede: o controlador liberou com a sessão guardada no equipamento e anotou a passagem.':'Catraca liberada. Boas compras! O terminal já sabe quem você é.'}</p>
+      ${V.totem==='local'?'':'<button data-a="ir" data-v="terminal">Ir para o terminal</button>'}</div>`}
+    else{h=`<div class="center"><div class="big">◉</div><h2>Olhe para a câmera</h2><p>${s.id&&s.estado!=='Finalizada'?'Já existe uma sessão em andamento.':'O reconhecimento facial libera a catraca. Sem biometria? Use o QR code do app.'}</p></div>`}
+    h+=sim('',`<button data-a="rosto" data-v="0.93">Rosto reconhecido</button><button class="sec" data-a="rosto" data-v="0.4">Rosto não reconhecido</button><button class="sec" data-a="qr">Apresentar QR code do app</button>`)}
+  else{
+    if(s.estado==='Bloqueada'||(s.ocorrencia&&['Aberta','EmAnalise'].includes(s.ocorrencia.estado))){red=true;
+      h=`<div class="center"><div class="big" style="color:var(--r)">⚠</div><h2>Encontramos ${s.ocorrencia.extra.length} item não registrado</h2><p>A catraca foi travada. Um atendente já foi avisado e vai verificar em instantes.<br>Se esqueceu de passar algum produto, volte ao terminal e registre.</p><span class="rel"><button class="warn" data-a="suporte" data-v="${CTL}">Chamar suporte</button>${B(5)}</span>${B(9)}</div>`}
+    else if(s.ocorrencia&&s.ocorrencia.estado==='AguardandoRegularizacao'){red=true;h=`<div class="center"><div class="big" style="color:var(--y)">!</div><h2>Registre o item pendente</h2><p>O atendente pediu para você voltar ao terminal e passar: <b>${esc(s.ocorrencia.extra.map(p=>p.nome).join(', '))}</b>.</p><button data-a="ir" data-v="terminal">Ir para o terminal</button></div>`}
+    else if(s.estado==='Finalizada'){h=`<div class="center"><div class="big" style="color:var(--g2)">✓</div><h2>Saída liberada</h2><p>Obrigado, ${esc(primeiro())}! O recibo está no app e no WhatsApp.</p><button class="sec" data-a="nova">Começar uma nova compra</button></div>`}
+    else{h=`<div class="center"><div class="big">◉</div><h2>Passe pela câmera de saída</h2><p>${s.estado==='Paga'?'A câmera confere os itens que você está levando com os que foram pagos.':s.id?'Pague a compra no terminal antes de sair.':'Nenhuma sessão de compra aberta.'}</p></div>`}
+    h+=sim('',`<button data-a="sair" data-v="0" ${s.estado==='Paga'?'':'disabled'}>Sair com os itens pagos</button><button class="warn" data-a="sair" data-v="1" ${s.estado==='Paga'?'':'disabled'}>Sair levando 1 item não registrado</button>`)}
+  if(cat==='Contingencia')h=`<div class="banner" style="margin:12px">Modo contingência: sem conexão com o servidor. O controlador funciona sozinho e guarda as passagens.</div>`+h;
+  return `<div class="dev totem"><div class="scr"><div class="bar${red?' redb':''}">${bar[0]}<span>${bar[1]}</span></div>${h}</div></div>${lados}`}
+
+function telaTerminal(){const s=S(),it=s.itens||[],tot=it.reduce((a,p)=>a+p.preco,0);let h,bar=['Mercado do Condomínio','Terminal 1 · '+hora()];
+  const pend=s.ocorrencia&&s.ocorrencia.estado==='AguardandoRegularizacao';
+  if(!s.id||s.estado==='Finalizada'||['Ociosa','Identificando','AguardandoQRCode'].includes(s.estado)){h=`<div class="center"><h2>Bem-vindo ao mercado</h2><p>Entre pelo totem de entrada para começar. O terminal usa a sessão aberta na entrada.</p><button data-a="ir" data-v="totem">Ir para a entrada</button></div>`}
+  else if(V.term==='t1'&&s.estado==='EmCompra'&&!pend){h=`<div class="center"><h2>Olá, ${esc(primeiro())}!</h2><p>Você entrou às ${s.entrada}. Para começar, toque no botão ou passe o primeiro produto no leitor.</p><span class="rel"><button data-a="iniciar" style="padding:14px 40px;font-size:18px">Iniciar compra</button>${B(1)}</span><p>Não é você? <span class="rel"><button class="link" data-a="suporte">Chamar suporte</button></span></p></div>`}
+  else if(V.term==='pag'&&s.estado==='EmCompra'){bar=['Pagamento','Total: '+brl(tot)];
+    h=`<div class="body"><h2 style="margin:0">Como você quer pagar?</h2><div class="pay">
+      <span class="rel"><button data-a="pagar" data-v="NFC" style="width:100%"><span class="ico">((·))</span>Aproximação (NFC)<small>Cartão ou celular</small></button>${B(6)}</span>
+      <span class="rel"><button data-a="pagar" data-v="PIX" style="width:100%"><span class="ico">▦</span>PIX<small>QR code na tela</small></button>${B(6)}</span>
+      <span class="rel"><button data-a="pagar" data-v="Cartão" style="width:100%"><span class="ico">▭</span>Cartão<small>Inserir no leitor</small></button>${B(6)}</span></div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><button class="sec" data-a="term" data-v="carrinho">← Voltar ao carrinho</button><span style="color:var(--soft)">O recibo será enviado pelo WhatsApp cadastrado.</span></div></div>`}
+  else if(s.estado==='Paga'){bar=['Pagamento','Terminal 1'];h=`<div class="center"><div class="big" style="color:var(--g2)">✓</div><h2 class="rel">Pagamento aprovado${B(7)}</h2><p>Recibo enviado para o WhatsApp ${esc(s.morador.whats)}.<br>Siga para a saída. A catraca libera após a conferência.</p><button data-a="saida">Ir para a saída</button></div>`}
+  else if(V.term==='rec'){bar=['Pagamento','Terminal 1'];h=`<div class="center"><div class="big" style="color:var(--r)">✕</div><h2 class="rel">Pagamento recusado${B(7)}</h2><p>A operadora não autorizou a transação. Seus itens continuam no carrinho.</p><div><span class="rel"><button data-a="term" data-v="pag">Tentar outra forma</button>${B(6)}</span> <span class="rel"><button class="warn" data-a="suporte">Chamar suporte</button>${B(5)}</span></div></div>`}
+  else{bar=['Seu carrinho',`${esc(s.morador.nome.split(' ')[0])} · ${esc(s.morador.apto)} · Terminal 1`];const g=agrupar(it);
+    h=`<div class="body">${pend?`<div class="banner">Registre o item pendente: ${esc(s.ocorrencia.extra.map(p=>p.nome).join(', '))}</div>`:''}<div class="cols"><div>
+      <div class="scan">▮▯▮▮▯▮ Passe o código de barras no leitor${B(2)}</div>
+      <div class="rel" style="display:block"><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Valor</th></tr>${g.length?g.map(([p,q])=>`<tr><td>${esc(p.nome)}</td><td class="n">${q}</td><td class="n">${brl(p.preco*q)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--soft)">Nenhum item ainda.</td></tr>'}</table>${B(3)}</div></div>
+      <div><div class="tot">${it.length} ${it.length===1?'item':'itens'}<b>${brl(tot)}</b></div><div class="stack">
+      <span class="rel" style="display:block"><button data-a="term" data-v="pag" style="width:100%;padding:14px" ${it.length?'':'disabled'}>Pagar</button>${B(4)}</span>
+      <span class="rel" style="display:block"><button class="warn" data-a="suporte" style="width:100%">Chamar suporte</button>${B(5)}</span></div></div></div></div>`}
+  let ctrl='';if(s.estado==='EmCompra'&&(V.term!=='t1'||pend))ctrl=sim('Leitor de código de barras:',bd.produtos.map(p=>`<button class="sec" data-a="item" data-v="${p.cod}">+ ${esc(p.nome)}</button>`).join(''))+sim('Resposta do gateway de pagamento:',`<button class="${gw.aprovar?'':'sec'}" data-a="gw" data-v="1">aprova</button><button class="${gw.aprovar?'sec':''}" data-a="gw" data-v="0">recusa</button>`);
+  return `<div class="dev"><div class="scr"><div class="bar">${bar[0]}<span>${bar[1]}</span></div>${h}</div></div>${ctrl}`}
+
+function qrSvg(seed){let x=0;for(const c of seed)x=(x*31+c.charCodeAt(0))>>>0;const r=()=>(x=(x*1103515245+12345)>>>0)/4294967296;let q='';
+  const fp=(a,b)=>`<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a+1}" y="${b+1}" width="5" height="5" fill="#fff"/><rect x="${a+2}" y="${b+2}" width="3" height="3"/>`;
+  for(let i=0;i<25;i++)for(let j=0;j<25;j++){if((i<8&&j<8)||(i<8&&j>16)||(i>16&&j<8))continue;if(r()<.48)q+=`<rect x="${j}" y="${i}" width="1" height="1"/>`}
+  return `<svg viewBox="-2 -2 29 29" width="210" height="210" style="background:#fff;border:2px solid #222" role="img" aria-label="QR code de acesso">${fp(0,0)+fp(18,0)+fp(0,18)+q}</svg>`}
+function telaApp(){const nav=[['cadastro','Cadastro'],['acesso','Acesso'],['recibo','Recibo']];let t,h;
+  if(V.app==='cadastro'){t='Cadastro no mercado';h=V.cad?`<div class="center"><div class="big" style="color:var(--g2)">✓</div><h2>Cadastro salvo</h2><p>${esc(atual.nome)}, ${esc(atual.apto)}. ${atual.biometria?'Reconhecimento facial ativo.':'Acesso somente por QR code, sem biometria.'}</p><button class="sec" data-a="novocad">Cadastrar outro morador</button></div>`:
+    `<div class="body"><label class="f" for="cNome">Nome</label><input class="inp" id="cNome" value="Bruno Lima"><label class="f" for="cApto">Apartamento</label><input class="inp" id="cApto" value="Bloco A · 104">
+    <label class="f" for="cWa">WhatsApp para recibos</label><input class="inp" id="cWa" value="(27) 9 ••••-5678"><label class="f">Forma de acesso</label>
+    <div class="opt${V.forma==='facial'?' on':''}" data-a="forma" data-v="facial">${V.forma==='facial'?'◉':'○'} Reconhecimento facial + QR code</div><div class="opt${V.forma==='qr'?' on':''}" data-a="forma" data-v="qr">${V.forma==='qr'?'◉':'○'} Somente QR code (sem biometria)</div>
+    ${V.forma==='facial'?`<div style="display:flex;gap:12px;align-items:center;margin-top:12px"><div style="width:60px;height:60px;border-radius:50%;background:${V.foto?'#cfe8df':'#e6ecef'};display:flex;align-items:center;justify-content:center;font-weight:700">${V.foto?'✓':'?'}</div><span class="rel"><button class="sec" data-a="foto">${V.foto?'Tirar de novo':'Tirar foto do rosto'}</button>${B(18)}</span></div>
+    <label style="display:flex;gap:8px;margin-top:10px;font-size:13px"><input type="checkbox" id="cCons" checked> Autorizo o uso da minha imagem só para liberar a entrada. Ela fica criptografada, não é compartilhada e pode ser apagada a qualquer momento (LGPD).</label>`:''}
+    <span class="rel" style="display:block;margin-top:14px"><button data-a="salvarcad" style="width:100%;padding:13px">Salvar cadastro</button>${B(19)}</span></div>`}
+  else if(V.app==='acesso'){t='Acesso ao mercado';const tk=V.token,rest=tk?Math.max(0,Math.round((tk.expira-Date.now())/1000)):0;
+    h=`<div class="center" style="justify-content:flex-start">${tk&&rest?`<p>Aproxime este código do leitor da entrada.</p>${qrSvg(tk.valor)}<b id="qrt">Válido por ${String(Math.floor(rest/60)).padStart(2,'0')}:${String(rest%60).padStart(2,'0')}</b>`:'<p>Gere um código para entrar pelo leitor da entrada.</p><div style="width:210px;height:210px;border:2px dashed #c9d2d8;display:flex;align-items:center;justify-content:center;color:var(--soft)">sem código</div>'}
+    <span class="rel" style="display:block;width:100%"><button data-a="gerarqr" style="width:100%;padding:13px">${tk?'Gerar novo código':'Gerar código'}</button>${B(10)}</span><p style="font-size:13px;color:var(--soft)">Use esta opção se o reconhecimento facial falhar ou se você não quiser usar biometria.</p></div>`}
+  else if(V.app==='recibo'){const c=[...bd.compras].reverse().find(x=>x.morador.id===atual.id);t=c?'Recibo #'+c.id:'Recibo';
+    h=!c?`<div class="center"><p>Nenhuma compra ainda.</p></div>`:`<div class="body"><div class="rel" style="display:block"><p style="color:var(--soft);margin-top:0">${c.data.toLocaleDateString('pt-BR')} · ${hora(c.data)} · ${esc(c.forma)}</p>${B(11)}
+      <table>${agrupar(c.itens).map(([p,q])=>`<tr><td>${q}× ${esc(p.nome)}</td><td class="n">${brl(p.preco*q)}</td></tr>`).join('')}<tr><th style="font-size:16px;color:var(--ink)">Total</th><th class="n" style="font-size:16px;color:var(--ink)">${brl(c.total)}</th></tr></table></div>
+      <p style="font-size:13px;color:var(--soft)">Conferência de saída: ${c.saida?'✓ liberada às '+c.saida:'aguardando saída'}</p>
+      <span class="rel" style="display:block"><button class="sec" data-a="contestar" data-v="${c.id}" style="width:100%;padding:13px">Contestar cobrança</button>${B(12)}</span></div>`}
+  else if(V.app==='contestar'){const c=bd.compras.find(x=>x.id===V.cont);t='Contestar compra #'+c.id;
+    h=`<div class="body"><label class="f" for="ctItem">Item contestado</label><select class="inp" id="ctItem">${agrupar(c.itens).map(([p,q])=>`<option>${q}× ${esc(p.nome)} — ${brl(p.preco*q)}</option>`).join('')}</select>
+    <label class="f" for="ctMot">Motivo</label><select class="inp" id="ctMot"><option>Cobrado em dobro</option><option>Item não levado</option><option>Preço diferente da prateleira</option></select>
+    <label class="f" for="ctTxt">Descreva (opcional)</label><textarea class="inp" id="ctTxt" rows="3"></textarea><p style="font-size:13px;color:var(--soft)">Você pode contestar até 7 dias após a compra. O operador responde por aqui.</p>
+    <span class="rel" style="display:block"><button data-a="enviarcont" style="width:100%;padding:13px">Enviar contestação</button>${B(12)}</span></div>`}
+  else{t='Contestação enviada';h=`<div class="center"><div class="big" style="color:var(--g2)">✓</div><h2>Protocolo ${esc(V.proto)}</h2><p>Recebemos sua contestação. O operador responde por aqui.</p><button class="sec" data-a="appt" data-v="recibo">Voltar ao recibo</button></div>`}
+  return `<div class="dev phone"><div class="scr"><div class="bar">${V.app==='contestar'||V.app==='proto'?'<span style="opacity:1;font-weight:700;font-size:15px">← '+esc(t)+'</span>':esc(t)}<span>${esc(atual.nome.split(' ')[0])}</span></div><div style="flex:1;display:flex;flex-direction:column">${h}</div>
+    <div class="pnav">${nav.map(([k,l])=>`<button class="${V.app===k||(k==='recibo'&&['contestar','proto'].includes(V.app))?'on':''}" data-a="appt" data-v="${k}">${l}</button>`).join('')}</div></div></div>`}
+
+function telaPainel(){const ab=bd.ocorrencias.filter(o=>o.estado!=='Resolvida').length;
+  const nav=[['ocorr',`Ocorrências (${ab})`],['cont',`Contestações (${bd.contestacoes.length})`],['estoque','Estoque e reposição'],['fin','Financeiro']];let h;
+  if(V.pnl==='ocorr'){const o=bd.ocorrencias.find(x=>x.id===V.oc);
+    h=`<div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)"><div class="rel" style="display:block"><h3 style="margin-top:0">Ocorrências</h3>${B(13)}
+      <table><tr><th>#</th><th>Hora</th><th>Morador</th><th>Tipo</th><th>Status</th></tr>${bd.ocorrencias.length?[...bd.ocorrencias].reverse().map(x=>`<tr class="click${x.id===V.oc?' sel':''}" data-a="abrirOc" data-v="${x.id}"><td>${x.id}</td><td>${x.hora}</td><td>${esc(x.morador.apto.replace('Bloco ',''))}</td><td>${x.tipo}</td><td><span class="st ${x.estado}">${x.estado}</span></td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--soft)">Nenhuma ocorrência. Elas aparecem quando a câmera de saída encontra divergência.</td></tr>'}</table>
+      <p style="font-size:12px;color:var(--soft)">Ocorrências abertas há mais de 30 min são destacadas e enviadas à administração.</p>
+      <h3>Chamados de suporte</h3>${bd.chamados.length?`<table>${bd.chamados.map(c=>`<tr><td>#${c.id}</td><td>${c.hora}</td><td>${esc(c.origem)}</td><td>${esc(c.morador)}</td></tr>`).join('')}</table>`:'<p style="color:var(--soft);font-size:13px">Nenhum chamado.</p>'}</div>
+      <div>${o?`<div class="rel" style="display:block;border:1px solid var(--line);border-radius:10px;padding:12px">${B(14)}<h3 style="margin:0 0 8px">Ocorrência #${o.id} · <span class="st ${o.estado}">${o.estado}</span></h3>
+        <div class="cam">Frame da câmera de saída · ${o.hora}<span class="box"></span><small>confiança da detecção: ${o.conf} · limiar atual: ${srv.limiarConfianca}</small></div>
+        <div class="two"><div><b>Registrado no terminal</b><br>${agrupar(o.registrado).map(([p,q])=>q+'× '+esc(p.nome)).join('<br>')}</div><div><b>Detectado na saída</b><br>${agrupar(o.registrado).map(([p,q])=>q+'× '+esc(p.nome)).join('<br>')}<br><span style="color:var(--r)">${o.extra.map(p=>'+ 1× '+esc(p.nome)).join('<br>')}</span></div></div>
+        ${o.estado==='EmAnalise'?`<div style="display:flex;flex-wrap:wrap;gap:10px"><span class="rel"><button data-a="liberar" data-v="${o.id}">Liberar saída</button>${B(15)}</span><span class="rel"><button class="warn" data-a="regularizar" data-v="${o.id}">Solicitar regularização</button>${B(16)}</span><span class="rel"><button class="sec" data-a="video">Ver vídeo</button>${B(14)}</span></div>`:`<p style="margin:0;color:var(--soft)">${o.estado==='AguardandoRegularizacao'?'Aguardando o morador registrar e pagar o item no terminal.':'Decisão: '+esc(o.decisao||'')}</p>`}</div>`:'<p style="color:var(--soft)">Selecione uma ocorrência na lista para abrir.</p>'}</div></div>`}
+  else if(V.pnl==='cont'){h=`<h3 style="margin-top:0">Contestações</h3>${bd.contestacoes.length?`<table><tr><th>Protocolo</th><th>Compra</th><th>Item</th><th>Motivo</th><th>Hora</th><th>Status</th></tr>${bd.contestacoes.map(c=>`<tr><td>${c.protocolo}</td><td>#${c.compra}</td><td>${esc(c.item)}</td><td>${esc(c.motivo)}</td><td>${c.hora}</td><td><span class="st ${c.estado}">${c.estado}</span></td></tr>`).join('')}</table>`:'<p style="color:var(--soft)">Nenhuma contestação. O morador contesta pelo recibo no app.</p>'}`}
+  else if(V.pnl==='estoque'){h=`<div class="rel" style="display:block"><h3 style="margin-top:0">Tarefas de reposição</h3>${B(20)}
+    <table><tr><th>Produto</th><th class="n">Estoque</th><th class="n">Mínimo</th><th class="n">Repor</th><th>Criada em</th><th></th></tr>${srv.tarefas.length?srv.tarefas.map(t=>`<tr><td>${esc(t.p.nome)}</td><td class="n" style="color:var(--r);font-weight:700">${t.p.estoque}</td><td class="n">${t.p.minimo}</td><td class="n">${t.p.repor} un.</td><td>Hoje, ${t.criada}</td><td><span class="rel"><button data-a="repor" data-v="${t.p.cod}" style="padding:6px 10px;font-size:13px">Registrar reposição</button>${B(21)}</span></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--soft)">Nenhum produto abaixo do mínimo. Uma tarefa é criada quando uma venda deixa o estoque abaixo do mínimo.</td></tr>'}</table></div>
+    <h3>Estoque atual</h3><table><tr><th>Produto</th><th class="n">Preço</th><th class="n">Estoque</th><th class="n">Mínimo</th></tr>${bd.produtos.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${brl(p.preco)}</td><td class="n" style="${p.estoque<p.minimo?'color:var(--r);font-weight:700':''}">${p.estoque}</td><td class="n">${p.minimo}</td></tr>`).join('')}</table>`}
+  else{const f=fin||{vendas:0,margem:0,reinvestido:0,perdas:0};h=`<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><h3 style="margin:0">Financeiro e reinvestimento</h3><span class="rel"><select class="inp" id="per" data-a="per" style="width:auto"><option>Hoje (simulação)</option></select>${B(22)}</span></div>
+    <div class="cards"><div class="card"><small>Vendas</small><b>${brl(f.vendas)}</b></div><div class="card"><small>Margem (19%)</small><b>${brl(f.margem)}</b></div><div class="card"><small>Reinvestido (10% da receita)</small><b>${brl(f.reinvestido)}</b></div><div class="card"><small>Perdas por fraude</small><b>${brl(f.perdas)}</b></div></div>
+    <div class="card" style="max-width:380px"><b style="font-size:16px">Prestação de contas</b><p style="font-size:13px;color:var(--soft)">O balanço é enviado aos moradores pelo WhatsApp e pelo app do condomínio.</p><span class="rel" style="display:block"><button data-a="balanco" style="width:100%">Gerar e enviar balanço</button>${B(23)}</span>
+    ${bd.balancos.length?`<p style="font-size:13px;margin-bottom:0">✓ ${bd.balancos.length} balanço(s) enviado(s), último às ${bd.balancos[bd.balancos.length-1].hora}.</p>`:''}</div>`}
+  return `<div class="dev desk"><div class="scr"><div class="bar">Painel do Operador · Mercado do Condomínio<span>${V.pnl==='fin'?'Operador':'Carlos (funcionário de suporte)'}</span></div>
+    <div class="pl"><nav class="side">${nav.map(([k,l])=>`<button class="${V.pnl===k?'on':''}" data-a="pnl" data-v="${k}">${l}</button>`).join('')}</nav><div class="body">${h}</div></div></div></div>`}
+
+const TABS=[['totem','Totem de entrada e saída'],['terminal','Terminal checkout'],['app','App do morador'],['painel','Painel web']];
+function render(){if(!srv)return;const s=S();
+  $('cMor').textContent=(s.morador||atual).nome+' ('+(s.morador||atual).apto+')';$('cSes').textContent=s.estado;$('cCat').textContent=ctl.catraca.estado;
+  $('tabs').innerHTML=TABS.map(([k,l])=>`<button class="${V.dev===k?'on':''}" data-a="ir" data-v="${k}">${l}</button>`).join('');
+  $('stage').innerHTML=(V.dev==='totem'?telaTotem():V.dev==='terminal'?telaTerminal():V.dev==='app'?telaApp():telaPainel())+'<div id="toastBox"></div>';
+  $('stage').classList.toggle('nobd',!$('nums').checked);}
+function toast(t){const b=$('toastBox');if(!b)return;b.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>{const x=$('toastBox');if(x)x.innerHTML=''},3200)}
+function show(home){$('home').classList.toggle('hidden',home);$('app').classList.toggle('hidden',!home)}
+
+// ---------- Ações dos botões ----------
+const A={
+  usar(){show(true);render()},inicio(){pararDemo();show(false)},
+  ir(v){if(!srv)reset();show(true);if(v==='painel'&&V.dev!=='painel')abrirPainel(V.pnl);V.dev=v;render()},
+  lado(v){V.lado=v;render()},
+  rosto(v){const s=S();if(s.id&&!['Finalizada'].includes(s.estado))return toast('Já existe uma sessão em andamento.');
+    if(s.estado==='Finalizada')srv.sessao={estado:'Ociosa'};SD='sd Entrada no mercado';
+    const r=ctl.capturarRosto({id:atual.id,score:+v});V.totem=r==='ok'?'ok':r==='local'?'local':'falha';
+    if(r==='tentar'&&!atual.biometria)toast('Este morador se cadastrou sem biometria: use o QR code.');render()},
+  qr(){const s=S();if(s.id&&s.estado!=='Finalizada')return toast('Já existe uma sessão em andamento.');if(s.estado==='Finalizada')srv.sessao={estado:'Ociosa'};
+    SD='sd Entrada no mercado (QR code)';const ok=ctl.lerQRCode(V.token&&V.token.valor);if(ok)V.totem='ok';else toast('QR code inválido ou expirado. Gere um código no app.');render()},
+  rede(){SD='stm Catraca';ctl.modoContingencia?ctl.sincronizarRegistros():ctl.ativarContingencia();V.totem='idle';render()},
+  suporte(v){const c=Terminal.chamarSuporte(v||TER);toast(`Chamado #${c.id} aberto. Um atendente foi avisado no painel.`);render()},
+  iniciar(){if(Terminal.iniciarCompra())V.term='carrinho';render()},
+  item(v){if(V.term==='t1'){Terminal.iniciarCompra()}V.term='carrinho';Terminal.lerCodigoBarras(v);render()},
+  term(v){V.term=v;render()},
+  gw(v){gw.aprovar=v==='1';render()},
+  pagar(v){const r=Terminal.solicitarPagamento(v);V.term=r.ok?'ok':'rec';render()},
+  saida(){V.dev='totem';V.lado='saida';render()},
+  sair(v){const s=S(),det=[...s.pagos];if(v==='1')det.push(bd.produtos.find(p=>p.cod==='789104'));SD='sd Saída com conferência';ctl.capturarItensSaida(det);render()},
+  nova(){srv.sessao={estado:'Ociosa'};V.lado='entrada';V.totem='idle';V.term='t1';render()},
+  forma(v){V.forma=v;render()},
+  foto(){App.capturarFoto();V.foto=true;render()},
+  salvarcad(){const d={nome:$('cNome').value.trim()||'Morador',apto:$('cApto').value.trim()||'—',whats:$('cWa').value.trim()};
+    if(V.forma==='facial'&&!V.foto)return toast('Tire a foto do rosto antes de salvar.');if(V.forma==='facial'&&!$('cCons').checked)return toast('O consentimento é obrigatório para usar biometria.');
+    SD='sd Cadastro do morador';atual=App.enviarCadastro(d,V.forma==='facial');V.cad=true;V.foto=false;V.token=null;render()},
+  novocad(){V.cad=false;render()},
+  gerarqr(){V.token=App.gerarQRCode();render()},
+  appt(v){if(v==='recibo'){const c=[...bd.compras].reverse().find(x=>x.morador.id===atual.id);if(c)App.consultarRecibo(c.id)}V.app=v;render()},
+  contestar(v){V.cont=+v;V.app='contestar';render()},
+  enviarcont(){const p=App.contestarCompra(V.cont,$('ctItem').value,$('ctMot').value);V.proto=p.protocolo;V.app='proto';render()},
+  pnl(v){abrirPainel(v);V.pnl=v;render()},
+  abrirOc(v){V.oc=+v;Painel.abrirOcorrencia(+v);render()},
+  liberar(v){Painel.liberarSaida(+v);toast('Saída liberada. A catraca foi destravada.');render()},
+  regularizar(v){Painel.solicitarRegularizacao(+v);toast('O morador foi orientado a registrar o item no terminal.');render()},
+  video(){toast('Trecho de vídeo da câmera de saída (simulado).')},
+  repor(v){const p=bd.produtos.find(x=>x.cod===v);Painel.registrarReposicao(v,p.repor);toast(`${p.repor} un. de ${p.nome} repostas.`);render()},
+  balanco(){Painel.gerarBalanco('hoje');toast('Balanço enviado aos moradores.');render()},
+  limpar(){N=0;lastSD='';$('lg').innerHTML='<div class="empty">Lista limpa.</div>'},
+  demo(){rodarDemo()},parar(){pararDemo()}
 };
-function render() {
-  const $ = id => document.getElementById(id), s = srv.sessao;
-  $('stSessao').textContent = 'Sessão: ' + (s ? s.estado : 'Ociosa'); $('stCatraca').textContent = 'Catraca: ' + ctl.catraca.estado;
-  $('prods').innerHTML = bd.produtos.map(p => `<button class="alt" onclick="ui.item('${p.cod}')">+ ${p.nome}</button>`).join('');
-  $('carrinho').innerHTML = s && s.itens.length ? s.itens.map(p => `<tr><td>${p.nome}</td><td>R$ ${p.preco.toFixed(2)}</td></tr>`).join('') + `<tr><th>Total</th><th>R$ ${s.itens.reduce((a, p) => a + p.preco, 0).toFixed(2)}</th></tr>` : '<tr><td><small>carrinho vazio</small></td></tr>';
-  $('ocs').innerHTML = bd.ocorrencias.length ? bd.ocorrencias.map((o, i) => `<tr><td>#${o.id}</td><td>${o.item} não registrado</td><td>${o.estado}</td><td>${o.estado == 'Aberta' ? `<button onclick="ui.liberar(${i})">Liberar saída</button><button class="warn" onclick="ui.regularizar(${i})">Solicitar regularização</button>` : ''}</td></tr>`).join('') : '<tr><td><small>nenhuma ocorrência</small></td></tr>';
-  $('est').innerHTML = '<tr><th>Produto</th><th>Estoque</th><th>Mínimo</th><th></th></tr>' + bd.produtos.map(p => `<tr><td>${p.nome}</td><td class="${p.estoque < p.minimo ? 'low' : ''}">${p.estoque}</td><td>${p.minimo}</td><td>${srv.tarefas.includes(p) ? `<button onclick="ui.repor('${p.cod}')">Registrar reposição</button>` : ''}</td></tr>`).join('');
-  $('fin').textContent = `vendas R$ ${srv.vendas.toFixed(2)} · reinvestimento (10%) R$ ${(srv.vendas * 0.1).toFixed(2)}`;
+function abrirPainel(v){if(v==='ocorr')Painel.listarOcorrencias();if(v==='estoque')Painel.consultarEstoque();if(v==='fin')fin=Painel.consultarFinanceiro('hoje')}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.tagName==='SELECT')return;if(demoOn&&!el.closest('.demo,.top'))return;const f=A[el.dataset.a];if(f){e.preventDefault();f(el.dataset.v)}});
+document.addEventListener('change',e=>{if(e.target.id==='nums')render();if(e.target.id==='per')A.pnl('fin')});
+setInterval(()=>{const q=$('qrt');if(q&&V.token){const r=Math.max(0,Math.round((V.token.expira-Date.now())/1000));q.textContent=r?`Válido por ${String(Math.floor(r/60)).padStart(2,'0')}:${String(r%60).padStart(2,'0')}`:'Código expirado'}},1000);
+
+// ---------- Demonstração automática ----------
+let demoOn=false,demoId=0;
+const PASSOS=[
+ ['Entrada: a câmera não reconhece o rosto na primeira tentativa',()=>{V.dev='totem';V.lado='entrada';A.rosto('0.4')}],
+ ['Entrada: na segunda tentativa o rosto é reconhecido e a catraca libera',()=>A.rosto('0.93')],
+ ['Terminal: o morador toca em Iniciar compra',()=>{V.dev='terminal';A.iniciar()}],
+ ['Terminal: lê 2 águas, 1 pão e 1 chocolate (loop do sd Checkout)',()=>{['789100','789100','789101','789103'].forEach(c=>Terminal.lerCodigoBarras(c));render()}],
+ ['Terminal: escolhe PIX e o gateway recusa (alt: pagamento recusado)',()=>{gw.aprovar=false;A.term('pag');A.pagar('PIX')}],
+ ['Terminal: tenta por aproximação e o gateway aprova; o estoque da água fica abaixo do mínimo',()=>{gw.aprovar=true;A.term('pag');A.pagar('NFC')}],
+ ['Saída: a câmera detecta um biscoito que não foi pago; a catraca trava',()=>{A.saida();A.sair('1')}],
+ ['Painel: o funcionário abre a ocorrência e vê a comparação dos itens',()=>{V.dev='painel';A.pnl('ocorr');A.abrirOc(String(bd.ocorrencias[bd.ocorrencias.length-1].id))}],
+ ['Painel: o funcionário solicita a regularização',()=>A.regularizar(String(bd.ocorrencias[bd.ocorrencias.length-1].id))],
+ ['Terminal: o morador passa o biscoito e paga com cartão; a ocorrência fica resolvida',()=>{V.dev='terminal';V.term='carrinho';Terminal.lerCodigoBarras('789104');A.term('pag');A.pagar('Cartão')}],
+ ['Saída: agora os itens conferem e a catraca libera',()=>{A.saida();A.sair('0')}],
+ ['App: o morador abre o recibo da compra',()=>{V.dev='app';A.appt('recibo')}],
+ ['Painel: o funcionário registra a reposição da água',()=>{V.dev='painel';A.pnl('estoque');if(srv.tarefas[0])A.repor(srv.tarefas[0].p.cod)}],
+ ['Painel: o operador consulta o financeiro e envia o balanço',()=>{A.pnl('fin');A.balanco()}]];
+async function rodarDemo(){reset();show(true);demoOn=true;const id=++demoId;$('demobar').classList.remove('hidden');render();
+  for(let i=0;i<PASSOS.length;i++){if(id!==demoId)return;$('cap').textContent=`Demonstração ${i+1}/${PASSOS.length}: ${PASSOS[i][0]}`;$('prog').style.width=((i+1)/PASSOS.length*100)+'%';
+    PASSOS[i][1]();await new Promise(r=>setTimeout(r,3400))}
+  if(id!==demoId)return;$('cap').textContent='Fim da demonstração. Agora é só usar as telas.';demoOn=false;setTimeout(()=>{if(id===demoId)$('demobar').classList.add('hidden')},4000)}
+function pararDemo(){demoId++;demoOn=false;$('demobar').classList.add('hidden')}
+
+reset();
+if(/[?&]demo/.test(location.search))rodarDemo();
 }
-render();
-if (location.search.includes('demo')) { ui.rosto(true); ui.item('789001'); ui.item('789001'); ui.item('789002'); ui.pagar(false); ui.pagar(true); ui.sair(true); }
 </script></body></html>
