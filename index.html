@@ -391,8 +391,8 @@ function telaPainel(){const ab=bd.ocorrencias.filter(o=>o.estado!=='Resolvida').
     <div class="pl"><nav class="side">${nav.map(([k,l])=>`<button class="${V.pnl===k?'on':''}" data-a="pnl" data-v="${k}">${l}</button>`).join('')}</nav><div class="body">${h}</div></div></div></div>`}
 
 const TABS=[['totem','Totem de entrada e saída'],['terminal','Terminal checkout'],['app','App do morador'],['painel','Painel web']];
-function render(){if(!srv)return;const s=S();
-  $('cMor').textContent=(s.morador||atual).nome+' ('+(s.morador||atual).apto+')';$('cSes').textContent=s.estado;$('cCat').textContent=ctl.catraca.estado;
+function render(){if(!srv)return;const s=S(),mm=s.morador&&s.estado!=='Finalizada'?s.morador:atual;
+  $('cMor').textContent=mm.nome+' ('+mm.apto+')';$('cSes').textContent=s.estado;$('cCat').textContent=ctl.catraca.estado;
   $('tabs').innerHTML=TABS.map(([k,l])=>`<button class="${V.dev===k?'on':''}" data-a="ir" data-v="${k}">${l}</button>`).join('');
   $('stage').innerHTML=(V.dev==='totem'?telaTotem():V.dev==='terminal'?telaTerminal():V.dev==='app'?telaApp():telaPainel())+'<div id="toastBox"></div>';
   $('stage').classList.toggle('nobd',!$('nums').checked);}
